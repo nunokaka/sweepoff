@@ -1,0 +1,385 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SweepOff — Minesweeper, with friends.</title>
+    <meta name="description" content="Hand-drawn Minesweeper with multiplayer flags, vs bot, pass-and-play, and online QR rooms. No ads, no accounts, no tracking.">
+    <link rel="icon" href="favicon.ico">
+    <link rel="icon" type="image/png" sizes="32x32" href="favicon-32x32.png">
+    <link rel="icon" type="image/png" sizes="16x16" href="favicon-16x16.png">
+    <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
+    <link rel="manifest" href="site.webmanifest">
+    <link href="https://fonts.googleapis.com/css2?family=Patrick+Hand&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+        html { scroll-behavior: smooth; scroll-padding-top: 80px; }
+
+        /* Cream graph-paper background — matches the in-app PaperPalette */
+        body {
+            background-color: #F5F1E1;
+            background-image:
+                linear-gradient(to right, rgba(185, 199, 218, 0.45) 1px, transparent 1px),
+                linear-gradient(to bottom, rgba(185, 199, 218, 0.45) 1px, transparent 1px);
+            background-size: 28px 28px;
+            color: #1F1E1A;
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+            line-height: 1.7;
+            font-size: 16px;
+        }
+
+        /* Nav */
+        nav {
+            position: fixed; top: 0; left: 0; right: 0; z-index: 100;
+            background: rgba(245, 241, 225, 0.92);
+            backdrop-filter: blur(10px);
+            border-bottom: 1.6px solid #1F1E1A;
+            padding: 14px 0;
+        }
+        .nav-inner {
+            max-width: 900px; margin: 0 auto; padding: 0 24px;
+            display: flex; justify-content: space-between; align-items: center;
+        }
+        .nav-brand {
+            font-family: 'Patrick Hand', cursive;
+            font-size: 26px; font-weight: 700; color: #1F1E1A; text-decoration: none;
+            letter-spacing: 0.5px;
+        }
+        .nav-links a {
+            margin-left: 24px; color: #555049; text-decoration: none;
+            font-size: 14px; font-weight: 600;
+            transition: color 0.2s;
+        }
+        .nav-links a:hover { color: #1F1E1A; text-decoration: underline; }
+
+        /* Container */
+        .container { max-width: 900px; margin: 0 auto; padding: 0 24px; }
+
+        /* Hero */
+        .hero { padding: 150px 0 80px; text-align: center; }
+        .hero-badge {
+            display: inline-block;
+            background: #F0D5D2;
+            border: 1.6px solid #1F1E1A;
+            color: #1F1E1A; font-size: 13px; font-weight: 700;
+            padding: 6px 16px; border-radius: 50px; margin-bottom: 24px;
+            font-family: 'Patrick Hand', cursive;
+            letter-spacing: 0.4px;
+        }
+        .hero h1 {
+            font-family: 'Patrick Hand', cursive;
+            font-size: clamp(44px, 8vw, 72px); font-weight: 700;
+            color: #1F1E1A; line-height: 1.05; margin-bottom: 18px;
+            letter-spacing: 0.5px;
+        }
+        .hero h1 span { color: #D0594F; }
+        .hero p {
+            font-size: 18px; color: #555049; max-width: 560px;
+            margin: 0 auto 36px; line-height: 1.6;
+        }
+
+        /* Pencil-style outlined card */
+        .paper-card {
+            background: #F5F1E1;
+            border: 1.8px solid #1F1E1A;
+            border-radius: 16px;
+            padding: 28px;
+            box-shadow: 3px 3px 0 rgba(31, 30, 26, 0.12);
+        }
+
+        /* Features */
+        .features { padding: 60px 0; }
+        .section-title {
+            font-family: 'Patrick Hand', cursive;
+            font-size: 38px; font-weight: 700; color: #1F1E1A;
+            margin-bottom: 40px; text-align: center;
+            letter-spacing: 0.5px;
+        }
+        .features-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 20px;
+        }
+        .feature-card {
+            background: #F5F1E1;
+            border: 1.8px solid #1F1E1A;
+            border-radius: 16px;
+            padding: 24px;
+            box-shadow: 3px 3px 0 rgba(31, 30, 26, 0.12);
+        }
+        .feature-icon { font-size: 30px; margin-bottom: 12px; }
+        .feature-card h3 {
+            font-family: 'Patrick Hand', cursive;
+            font-size: 22px; font-weight: 700; color: #1F1E1A; margin-bottom: 6px;
+            letter-spacing: 0.4px;
+        }
+        .feature-card p { font-size: 15px; color: #555049; line-height: 1.6; }
+
+        /* Divider */
+        .divider {
+            border: none;
+            border-top: 1.6px dashed #1F1E1A;
+            opacity: 0.35;
+            margin: 0 24px;
+        }
+
+        /* Support */
+        .support { padding: 60px 0; }
+        .support-contact {
+            background: #F5F1E1;
+            border: 1.8px solid #1F1E1A;
+            border-radius: 16px;
+            padding: 28px;
+            text-align: center;
+            margin-bottom: 40px;
+            box-shadow: 3px 3px 0 rgba(31, 30, 26, 0.12);
+        }
+        .support-contact h3 {
+            font-family: 'Patrick Hand', cursive;
+            color: #1F1E1A; font-size: 24px; margin-bottom: 8px;
+            letter-spacing: 0.4px;
+        }
+        .support-contact p { color: #555049; font-size: 16px; }
+        .support-contact a {
+            color: #1F1E1A; font-weight: 700; text-decoration: underline;
+        }
+        .support-contact a:hover { color: #D0594F; }
+        .faq-heading {
+            font-family: 'Patrick Hand', cursive;
+            color: #1F1E1A; font-size: 26px; font-weight: 700;
+            margin-bottom: 20px; letter-spacing: 0.4px;
+        }
+        .faq-item {
+            background: #F5F1E1;
+            border: 1.8px solid #1F1E1A;
+            border-radius: 12px;
+            padding: 20px;
+            margin-bottom: 14px;
+            box-shadow: 3px 3px 0 rgba(31, 30, 26, 0.10);
+        }
+        .faq-item h4 {
+            font-family: 'Patrick Hand', cursive;
+            color: #1F1E1A; font-size: 20px; font-weight: 700; margin-bottom: 6px;
+            letter-spacing: 0.3px;
+        }
+        .faq-item p { color: #555049; font-size: 15px; }
+
+        /* Legal */
+        .legal { padding: 60px 0; }
+        .legal-updated {
+            color: #555049; font-size: 14px; margin-bottom: 28px; text-align: center;
+            font-style: italic;
+        }
+        .legal-section { margin-bottom: 28px; }
+        .legal-section h3 {
+            font-family: 'Patrick Hand', cursive;
+            color: #1F1E1A; font-size: 22px; font-weight: 700; margin-bottom: 8px;
+            letter-spacing: 0.3px;
+        }
+        .legal-section p { color: #555049; font-size: 15px; line-height: 1.7; }
+        .legal-section a { color: #1F1E1A; text-decoration: underline; font-weight: 600; }
+        .legal-section a:hover { color: #D0594F; }
+
+        /* Footer */
+        footer {
+            border-top: 1.6px solid #1F1E1A;
+            padding: 32px 0;
+            text-align: center;
+            margin-top: 24px;
+        }
+        footer p { color: #555049; font-size: 13px; }
+        footer a { color: #555049; text-decoration: none; font-weight: 600; }
+        footer a:hover { color: #1F1E1A; text-decoration: underline; }
+        .footer-links { margin-bottom: 14px; }
+        .footer-links a { margin: 0 14px; font-size: 14px; }
+
+        @media (max-width: 600px) {
+            .nav-brand { font-size: 22px; }
+            .nav-links a { margin-left: 14px; font-size: 13px; }
+            .hero { padding: 120px 0 40px; }
+            .features, .support, .legal { padding: 40px 0; }
+            .section-title { font-size: 32px; }
+        }
+    </style>
+</head>
+<body>
+
+    <nav>
+        <div class="nav-inner">
+            <a href="#" class="nav-brand">SweepOff</a>
+            <div class="nav-links">
+                <a href="#features">Features</a>
+                <a href="#support">Support</a>
+                <a href="#privacy">Privacy</a>
+            </div>
+        </div>
+    </nav>
+
+    <section class="hero" id="home">
+        <div class="container">
+            <div class="hero-badge">🚩 Free · No ads · No accounts</div>
+            <h1>Minesweeper,<br><span>with friends.</span></h1>
+            <p>Plant flags. Claim mines. Talk trash. SweepOff is the Minesweeper you remember — hand-drawn, pencil-coloured, and finally multiplayer. Pass the phone, scan a QR, or duel a thinking bot.</p>
+            <!-- Replace # with your App Store link once live: https://apps.apple.com/app/idYOURAPPID -->
+            <!-- a href="#" class="hero-cta">Download on the App Store</a -->
+        </div>
+    </section>
+
+    <section class="features" id="features">
+        <div class="container">
+            <h2 class="section-title">Why SweepOff</h2>
+            <div class="features-grid">
+                <div class="feature-card">
+                    <div class="feature-icon">⏱️</div>
+                    <h3>Solo</h3>
+                    <p>Classic Minesweeper, your way. Three board sizes, three mine densities, and a stopwatch chasing your personal best.</p>
+                </div>
+                <div class="feature-card">
+                    <div class="feature-icon">✏️</div>
+                    <h3>Pass &amp; Play</h3>
+                    <p>Up to four players, one phone, zero excuses. Pass the device around the table — most mines wins, simple as that.</p>
+                </div>
+                <div class="feature-card">
+                    <div class="feature-icon">🤖</div>
+                    <h3>Vs Bot</h3>
+                    <p>A bot that actually thinks. Four difficulty tiers from gentle warm-up to "what just happened" — the Hard one deduces mines like you wish you could.</p>
+                </div>
+                <div class="feature-card">
+                    <div class="feature-icon">🌐</div>
+                    <h3>Online with QR</h3>
+                    <p>Host a room, share the four-letter code or flash the QR. Friends scan, jump in, you're sweeping in seconds. No accounts, no waiting room.</p>
+                </div>
+                <div class="feature-card">
+                    <div class="feature-icon">🚩</div>
+                    <h3>Flags Variant</h3>
+                    <p>Tap a cell — if it's a mine, you claim it and go again. If it's a number, your turn passes. Deceptively brutal, perpetually rematchable.</p>
+                </div>
+                <div class="feature-card">
+                    <div class="feature-icon">🚫</div>
+                    <h3>No Gimmicks</h3>
+                    <p>No ads. No accounts. No in-app purchases. No tracking. Just the game you doodled in school notebooks, finally on the device in your pocket.</p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <hr class="divider">
+
+    <section class="support" id="support">
+        <div class="container">
+            <h2 class="section-title">Support</h2>
+
+            <div class="support-contact">
+                <h3>Need help?</h3>
+                <p>Email us <a href="mailto:nuno@rockhometown.fund">here</a> and we'll get back to you as soon as we can.</p>
+            </div>
+
+            <h3 class="faq-heading">Frequently Asked Questions</h3>
+
+            <div class="faq-item">
+                <h4>How do I play Minesweeper Flags?</h4>
+                <p>Take turns tapping cells. If you reveal a mine, you claim it and get to go again. If you reveal a number, your turn passes to the next player. The game ends when every mine has been claimed — most mines wins. Tap "How to play" inside the app for a walkthrough.</p>
+            </div>
+            <div class="faq-item">
+                <h4>How is this different from regular Minesweeper?</h4>
+                <p>Solo mode is the Minesweeper you already know — clear the board without detonating. The other three modes (Pass &amp; Play, Vs Bot, Online) use the competitive Flags ruleset, where you race opponents to claim the most mines. Same board, very different feel.</p>
+            </div>
+            <div class="faq-item">
+                <h4>How do I host an online game?</h4>
+                <p>Open the app, switch to the Online tab on the home screen, choose your board size and mine density, and tap Host. Share the QR code or four-letter room code with a friend — they tap Join, scan or type the code, and you're playing.</p>
+            </div>
+            <div class="faq-item">
+                <h4>Do I need an account?</h4>
+                <p>No. SweepOff has no sign-up, no email, no password, no profile. The only thing you choose is your display name when you join an online room.</p>
+            </div>
+            <div class="faq-item">
+                <h4>Are there ads or in-app purchases?</h4>
+                <p>No. SweepOff is free with no ads, no in-app purchases, and no premium tier. The whole game is the whole game.</p>
+            </div>
+            <div class="faq-item">
+                <h4>Why does the app ask for camera access?</h4>
+                <p>Camera access is only used to scan a QR code when joining an online game. You can decline and join by typing the room code instead.</p>
+            </div>
+            <div class="faq-item">
+                <h4>How do I report or block another player?</h4>
+                <p>Online rooms are intended for friends you already know — you share a code or QR to invite them. If you encounter abusive behaviour or an inappropriate display name, please email us with the room code and approximate time and we'll investigate.</p>
+            </div>
+            <div class="faq-item">
+                <h4>How do I delete my data?</h4>
+                <p>SweepOff doesn't store anything about you on our servers. Solo, Pass &amp; Play, and Vs Bot all run entirely on your device. Online matches use ephemeral broadcast channels — once the match ends and players disconnect, the channel is gone. Uninstalling the app removes any local game state and best-time records.</p>
+            </div>
+        </div>
+    </section>
+
+    <hr class="divider">
+
+    <section class="legal" id="privacy">
+        <div class="container">
+            <h2 class="section-title">Privacy Policy</h2>
+            <p class="legal-updated">Last updated: May 2026</p>
+
+            <div class="legal-section">
+                <h3>Introduction</h3>
+                <p>SweepOff ("the app") is developed and operated by Nuno Ricardo Moura Fontes. This policy describes what information the app collects, how it is used, and what choices you have.</p>
+            </div>
+            <div class="legal-section">
+                <h3>What We Collect</h3>
+                <p>Nothing personally identifiable. The app does not ask for your name, email, or any account credentials. There is no sign-up and no profile. When you join an online room you choose a display name that other players in that room can see during the match — this name is not stored on our servers and is gone the moment the channel closes.</p>
+            </div>
+            <div class="legal-section">
+                <h3>Gameplay Data</h3>
+                <p>Solo, Pass &amp; Play, and Vs Bot games run entirely on your device. Best times for Solo mode are stored locally and never leave your phone. Online matches send moves through real-time broadcast channels and are not persisted on our servers — once the match ends and players disconnect, the channel and its contents are discarded.</p>
+            </div>
+            <div class="legal-section">
+                <h3>Multiplayer Data</h3>
+                <p>When you join an online room, your chosen display name and your moves are visible to the other players in that room as part of the game experience. Room codes are short, four-character codes that you share directly with people you want to play with.</p>
+            </div>
+            <div class="legal-section">
+                <h3>No Ads, No Tracking, No Analytics</h3>
+                <p>The app does not contain advertising, third-party analytics, or tracking SDKs. We do not build profiles of you, and we do not sell or share your data with advertisers.</p>
+            </div>
+            <div class="legal-section">
+                <h3>Camera</h3>
+                <p>The app may ask for camera access for the sole purpose of scanning a QR code to join an online game. Camera frames are processed on your device only and are never uploaded or stored.</p>
+            </div>
+            <div class="legal-section">
+                <h3>Third-Party Services</h3>
+                <p>The app uses Supabase Realtime broadcast channels to deliver multiplayer messages between connected players. No game data is persisted on Supabase servers — only ephemeral messages are exchanged while a match is in progress. We do not sell your personal data to third parties.</p>
+            </div>
+            <div class="legal-section">
+                <h3>Data Storage</h3>
+                <p>Local data (best times, settings) lives on your device. We do not maintain a database of you or your matches. We take reasonable measures to protect any information that flows through our infrastructure, but no method of electronic transmission is completely secure.</p>
+            </div>
+            <div class="legal-section">
+                <h3>Your Choices</h3>
+                <p>You can stop using the app at any time. Uninstalling removes all local data. To raise any concern about ephemeral multiplayer activity, email us using the address below.</p>
+            </div>
+            <div class="legal-section">
+                <h3>Children</h3>
+                <p>The app is rated for general audiences. It does not target children under 13 specifically and does not knowingly collect personal information from children under 13. If you believe a child has provided us with personal data, please contact us so we can take appropriate action.</p>
+            </div>
+            <div class="legal-section">
+                <h3>Changes to This Policy</h3>
+                <p>This policy may be updated as the app evolves. Continued use of the app after changes take effect means the updated policy applies to you.</p>
+            </div>
+            <div class="legal-section">
+                <h3>Contact</h3>
+                <p>If you have questions about this policy or your data, <a href="mailto:nuno@rockhometown.fund">email us</a>.</p>
+            </div>
+        </div>
+    </section>
+
+    <footer>
+        <div class="container">
+            <div class="footer-links">
+                <a href="#home">Home</a>
+                <a href="#support">Support</a>
+                <a href="#privacy">Privacy</a>
+            </div>
+            <p>&copy; 2026 Nuno Ricardo Moura Fontes. All rights reserved.</p>
+            <p style="margin-top: 8px;">SweepOff is an original implementation of the classic Minesweeper Flags variant of the public-domain game commonly known as Minesweeper.</p>
+        </div>
+    </footer>
+
+</body>
+</html>
